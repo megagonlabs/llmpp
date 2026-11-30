@@ -6,7 +6,8 @@ from collections import defaultdict
 
 each_metrics_lines = 100
 
-model_path_pattern = re.compile(r"/(.+?)[-_]([0-9]+[Bb])-((?:stage|phase|mid)[0-9]+)-(?:(ingredient[0-9]+)-)?(?:step|iter)([0-9]+)(?:-tokens[0-9]+B)?(?:[^_]*)_([^_/]+_[^_/]+)_([^./]+)")
+intermediate_checkpoint_path_pattern = re.compile(r"/(.+?)[-_]([0-9]+[Bb])-((?:stage|phase|mid)[0-9]+)-(?:(ingredient[0-9]+)-)?(?:step|iter)([0-9]+)(?:-tokens[0-9]+B)?(?:[^_]*)_([^_/]+_[^_/]+)_([^./]+)")
+model_path_pattern = re.compile(r"/(.+?)[-_]([0-9]+[Bb])(?:[^_]*)_([^_/]+_[^_/]+)_([^./]+)")
 
 offset_multipliers = {
     "OLMo-2": {
@@ -130,16 +131,28 @@ def main():
     template = None
     for target_path in sys.argv[1:]:
         print(f"target_path: {target_path}", file=sys.stderr)
-        m = model_path_pattern.search(target_path)
-        model_name = m.group(1)
-        model_size = m.group(2)
-        stage = m.group(3)
-        ingredient = m.group(4)
-        step = int(m.group(5))
-        if treebank is None:
-            treebank = m.group(6)
-        if template is None:
-            template = m.group(7)
+        m = intermediate_checkpoint_path_pattern.search(target_path)
+        if m:
+            model_name = m.group(1)
+            model_size = m.group(2)
+            stage = m.group(3)
+            ingredient = m.group(4)
+            step = int(m.group(5))
+            if treebank is None:
+                treebank = m.group(6)
+            if template is None:
+                template = m.group(7)
+        else:
+            m = model_path_pattern.search(target_path)
+            model_name = m.group(1)
+            model_size = m.group(2)
+            stage = ""
+            ingredient = ""
+            step = 0
+            if treebank is None:
+                treebank = m.group(3)
+            if template is None:
+                template = m.group(4)
         key = (model_name, model_size, stage, ingredient, step)
         with open(target_path, "r", encoding="utf8") as fin:
             result = json.load(fin)

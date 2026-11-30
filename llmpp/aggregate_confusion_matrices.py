@@ -220,7 +220,7 @@ def main():
             model_name, model_size, stage, ingredient, step = key
             offset_multiplier = offset_multipliers
             for k in [model_name, model_size, stage, ingredient]:
-                offset_multiplier = offset_multiplier[k]
+                offset_multiplier = offset_multiplier.get(k, (0, 0))
                 if not isinstance(offset_multiplier, dict):
                     break
             offset, multiplier = offset_multiplier
